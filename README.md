@@ -11,7 +11,7 @@ Add a step after your tests:
   run: npx playwright test
   continue-on-error: true
 
-- uses: cobinder-com/check@v1
+- uses: cobinderhq/check@v1
   with:
     product: PRODUCT_ID
     results: a11y-results/*.json
@@ -21,7 +21,7 @@ Add a step after your tests:
 ## Check a list of pages
 
 ```yaml
-- uses: cobinder-com/check@v1
+- uses: cobinderhq/check@v1
   with:
     product: PRODUCT_ID
     urls: a11y/pages.txt

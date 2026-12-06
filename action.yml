@@ -1,6 +1,6 @@
 # Results your tests already wrote (axe-core, Lighthouse, pa11y), after them:
 #
-#   - uses: cobinder-com/check@v1
+#   - uses: cobinderhq/check@v1
 #     with:
 #       product: PRODUCT_ID
 #       results: a11y-results/*.json
@@ -8,7 +8,7 @@
 #
 # Or check a list of pages with axe-core here:
 #
-#   - uses: cobinder-com/check@v1
+#   - uses: cobinderhq/check@v1
 #     with:
 #       product: PRODUCT_ID
 #       urls: a11y/pages.txt
