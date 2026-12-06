@@ -1,0 +1,88 @@
+# Results your tests already wrote (axe-core, Lighthouse, pa11y), after them:
+#
+#   - uses: cobinder-com/check@v1
+#     with:
+#       product: PRODUCT_ID
+#       results: a11y-results/*.json
+#       key: ${{ secrets.COBINDER_KEY }}
+#
+# Or check a list of pages with axe-core here:
+#
+#   - uses: cobinder-com/check@v1
+#     with:
+#       product: PRODUCT_ID
+#       urls: a11y/pages.txt
+#       key: ${{ secrets.COBINDER_KEY }}
+name: Cobinder check
+description: Send the accessibility results your tests already wrote, or check pages with axe-core, to a product's Automated findings on Cobinder.
+branding:
+  icon: check-square
+  color: blue
+inputs:
+  product:
+    description: The product id, from Findings > Automated checks in the app, or the product's address (/products/PRODUCT_ID).
+    required: true
+  results:
+    description: Results files your tests already wrote (axe-core, Lighthouse, pa11y or pa11y-ci JSON), as paths, globs or directories separated by spaces. Nothing is installed or run again. Give results or urls.
+    required: false
+  urls:
+    description: A file with one page address per line, up to 200, to check with axe-core here. Give results or urls.
+    required: false
+  key:
+    description: A vendor API key that can write, from Settings > Agents. Pass it from a secret.
+    required: true
+  storage-state:
+    description: A saved Playwright sign-in (storageState JSON) for pages behind a login.
+    required: false
+  server:
+    description: The Cobinder address.
+    required: false
+    default: https://cobinder.com
+  version:
+    description: The cobinder package version.
+    required: false
+    default: "0.2"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 20
+    - name: Send results
+      if: ${{ inputs.results != '' }}
+      shell: bash
+      env:
+        COBINDER_KEY: ${{ inputs.key }}
+        COBINDER_SERVER: ${{ inputs.server }}
+        PRODUCT: ${{ inputs.product }}
+        RESULTS: ${{ inputs.results }}
+        VERSION: ${{ inputs.version }}
+      working-directory: ${{ github.workspace }}
+      # RESULTS is left unquoted so the shell expands its globs.
+      run: npx --yes "cobinder@$VERSION" upload $RESULTS --product "$PRODUCT"
+    - name: Need results or urls
+      if: ${{ inputs.results == '' && inputs.urls == '' }}
+      shell: bash
+      run: echo "::error::Give results (files your tests wrote) or urls (pages to check)" && exit 1
+    - name: Install the checker
+      if: ${{ inputs.results == '' && inputs.urls != '' }}
+      shell: bash
+      working-directory: ${{ runner.temp }}
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        mkdir -p cobinder-check && cd cobinder-check
+        npm init -y >/dev/null
+        npm i --no-audit --no-fund "cobinder@$VERSION" playwright @axe-core/playwright
+        npx playwright install --with-deps chromium
+    - name: Check pages
+      if: ${{ inputs.results == '' && inputs.urls != '' }}
+      shell: bash
+      env:
+        COBINDER_KEY: ${{ inputs.key }}
+        COBINDER_SERVER: ${{ inputs.server }}
+        URLS: ${{ github.workspace }}/${{ inputs.urls }}
+        STATE: ${{ inputs.storage-state && format('{0}/{1}', github.workspace, inputs.storage-state) || '' }}
+        PRODUCT: ${{ inputs.product }}
+      working-directory: ${{ runner.temp }}/cobinder-check
+      run: npx cobinder check --product "$PRODUCT" --urls "$URLS" ${STATE:+--storage-state "$STATE"}
